@@ -81,6 +81,16 @@ jobs:
     runs-on: ubuntu-latest
     needs: [ build ]
     steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: write-token
+        with:
+          client-id: ${{ vars.SWIFTNAV_CI_WRITE_APP_ID }}
+          private-key: ${{ secrets.SWIFTNAV_CI_WRITE_APP_PRIVATE_KEY }}
+          owner: swift-nav
+          repositories: package-registry
+          permission-contents: write
+          permission-pull-requests: write
+          permission-members: read
       - name: Get tag
         id: get_tag
         shell: bash
@@ -95,6 +105,6 @@ jobs:
           DL_WIN: "ntripping-${{ steps.get_tag.outputs.tag }}-x86_64-pc-windows-msvc.zip"
           TOOLS: "ntripping"
         with:
-          token: ${{ secrets.GH_TOKEN }}
-          gh-name: ${{ secrets.GH_NAME }}
-          gh-email: ${{ secrets.GH_EMAIL }}
+          token: ${{ steps.write-token.outputs.token }}
+          gh-name: swiftnav-ci-write[bot]
+          gh-email: 369326547+swiftnav-ci-write[bot]@users.noreply.github.com
