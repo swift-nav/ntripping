@@ -6,8 +6,20 @@ on:
 permissions: {}
 jobs:
 
+  create-release:
+    name: Create release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create release
+        run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --notes ""
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   build:
     name: Publish for ${{ matrix.os }}
+    needs: create-release
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -70,14 +82,10 @@ jobs:
           --env CARGO_MAKE_PROJECT_VERSION="$GITHUB_REF_NAME" \
           zip-release-ci-flow
     - name: Upload Binaries
-      # zizmor: ignore[superfluous-actions] -- creates the release on demand for parallel matrix jobs
-      uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # 2.11.5
-      with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        file: '*.zip'
-        tag: ${{ github.ref }}
-        overwrite: true
-        file_glob: true
+      shell: bash
+      run: gh release upload "$GITHUB_REF_NAME" *.zip --repo "$GITHUB_REPOSITORY" --clobber
+      env:
+        GH_TOKEN: ${{ github.token }}
   
   post-build:
     name: Post Build
