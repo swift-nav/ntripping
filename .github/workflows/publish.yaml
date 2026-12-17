@@ -3,11 +3,14 @@ on:
   push:
     tags:
       - '*'
+permissions: {}
 jobs:
 
   build:
     name: Publish for ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
 
@@ -46,29 +49,29 @@ jobs:
         qemu-user
 
     - name: Checkout
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
 
-    - uses: dtolnay/rust-toolchain@stable
+    - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
       with:
         toolchain: stable
         targets: ${{ matrix.binary_target }}
 
-    - uses: davidB/rust-cargo-make@v1
-
-    - name: Get tag
-      id: get_tag
-      shell: bash
-      run: echo ::set-output name=tag::${GITHUB_REF##refs/tags/}
+    - uses: davidB/rust-cargo-make@eb4338cc4e8145107109b722ee749f23e61455f0 # v1.17.0
 
     - name: Build Binary
       shell: bash
+      env:
+        PROFILE: ${{ matrix.profile }}
       run: |
         cargo make \
-          --profile ${{ matrix.profile }} \
-          --env CARGO_MAKE_PROJECT_VERSION=${{ steps.get_tag.outputs.tag }} \
+          --profile "$PROFILE" \
+          --env CARGO_MAKE_PROJECT_VERSION="$GITHUB_REF_NAME" \
           zip-release-ci-flow
     - name: Upload Binaries
-      uses: svenstaro/upload-release-action@v2
+      # zizmor: ignore[superfluous-actions] -- creates the release on demand for parallel matrix jobs
+      uses: svenstaro/upload-release-action@29e53e917877a24fad85510ded594ab3c9ca12de # 2.11.5
       with:
         repo_token: ${{ secrets.GITHUB_TOKEN }}
         file: '*.zip'
@@ -80,6 +83,7 @@ jobs:
     name: Post Build
     runs-on: ubuntu-latest
     needs: [ build ]
+    permissions: {}
     steps:
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: write-token
@@ -91,18 +95,14 @@ jobs:
           permission-contents: write
           permission-pull-requests: write
           permission-members: read
-      - name: Get tag
-        id: get_tag
-        shell: bash
-        run: echo ::set-output name=tag::${GITHUB_REF##refs/tags/}
       - name: Hook into package registry
         uses: swift-nav/swift-cli-publisher@v3
         env:
-          DL_LINUX_x86_64: "ntripping-${{ steps.get_tag.outputs.tag }}-x86_64-unknown-linux-musl.zip"
-          DL_LINUX_aarch64: "ntripping-${{ steps.get_tag.outputs.tag }}-aarch64-unknown-linux-musl.zip"
-          DL_MAC_x86_64: "ntripping-${{ steps.get_tag.outputs.tag }}-x86_64-apple-darwin.zip"
-          DL_MAC_aarch64: "ntripping-${{ steps.get_tag.outputs.tag }}-aarch64-apple-darwin.zip"
-          DL_WIN: "ntripping-${{ steps.get_tag.outputs.tag }}-x86_64-pc-windows-msvc.zip"
+          DL_LINUX_x86_64: "ntripping-${{ github.ref_name }}-x86_64-unknown-linux-musl.zip"
+          DL_LINUX_aarch64: "ntripping-${{ github.ref_name }}-aarch64-unknown-linux-musl.zip"
+          DL_MAC_x86_64: "ntripping-${{ github.ref_name }}-x86_64-apple-darwin.zip"
+          DL_MAC_aarch64: "ntripping-${{ github.ref_name }}-aarch64-apple-darwin.zip"
+          DL_WIN: "ntripping-${{ github.ref_name }}-x86_64-pc-windows-msvc.zip"
           TOOLS: "ntripping"
         with:
           token: ${{ steps.write-token.outputs.token }}
