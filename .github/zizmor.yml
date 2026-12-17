@@ -1,0 +1,10 @@
+# ref-confusion lists branches of every `uses:` repo, and the token cannot read
+# private swift-nav repos such as swift-context-hub, so the whole run aborts.
+rules:
+  ref-confusion:
+    disable: true
+  unpinned-uses:
+    config:
+      policies:
+        "swift-nav/*": ref-pin
+        "*": hash-pin
