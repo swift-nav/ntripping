@@ -6,6 +6,8 @@ updates:
     interval: daily
     time: "13:00"
   open-pull-requests-limit: 10
+  cooldown:
+    default-days: 7
   reviewers:
     - "swift-nav/open-source"
   ignore:
@@ -20,3 +22,5 @@ updates:
   schedule:
     interval: daily
     time: "13:00"
+  cooldown:
+    default-days: 7
